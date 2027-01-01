@@ -8,7 +8,13 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
     const url = new URL(request.url);
     if (url.pathname === "/health") {
-      return Response.json({ ok: true, service: "warungsaya-midtrans" }, { headers: cors });
+      return Response.json({
+        ok: true,
+        service: "warungsaya-midtrans",
+        hasKey: Boolean(env.MIDTRANS_SERVER_KEY),
+        keyPrefix: String(env.MIDTRANS_SERVER_KEY || "").slice(0, 14),
+        isProdRaw: String(env.MIDTRANS_IS_PRODUCTION || "")
+      }, { headers: cors });
     }
     if (url.pathname === "/create-snap" && request.method === "POST") {
       const body = await request.json();
@@ -16,7 +22,7 @@ export default {
       const snapUrl = isProd
         ? "https://app.midtrans.com/snap/v1/transactions"
         : "https://app.sandbox.midtrans.com/snap/v1/transactions";
-      const auth = btoa(env.MIDTRANS_SERVER_KEY + ":");
+      const auth = btoa(String(env.MIDTRANS_SERVER_KEY || "").trim() + ":");
       const res = await fetch(snapUrl, {
         method: "POST",
         headers: {
